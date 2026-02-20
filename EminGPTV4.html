@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>EminGPT</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif}
+:root{--bg:#343541;--sidebar:#202123;--text:#ececf1;--dim:#8e8ea0;--border:#565869;--input:#40414f;--user:#10a37f;--ai:#444654;--hover:#2a2b32}
+body{background:var(--bg);color:var(--text);height:100vh;overflow:hidden}
+.hide{display:none!important}
+
+/* Auth */
+.auth{position:fixed;inset:0;background:#202123;display:flex;align-items:center;justify-content:center;z-index:9999}
+.auth-box{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:40px;width:90%;max-width:400px}
+.auth-box h1{font-size:1.8rem;margin-bottom:8px;text-align:center}
+.auth-tabs{display:flex;gap:8px;margin:20px 0;background:var(--sidebar);border-radius:8px;padding:4px}
+.auth-tab{flex:1;padding:10px;text-align:center;border-radius:6px;cursor:pointer;transition:background .2s}
+.auth-tab.active{background:var(--bg)}
+input{width:100%;padding:12px;margin:8px 0;background:var(--sidebar);border:1px solid var(--border);border-radius:6px;color:var(--text);font-size:1rem;outline:none}
+input:focus{border-color:var(--user)}
+.btn{width:100%;padding:12px;background:var(--user);border:none;border-radius:6px;color:#fff;font-weight:600;cursor:pointer;margin-top:8px}
+.btn:hover{opacity:.9}
+.btn-admin{background:#ffd700;color:#000;margin-top:4px}
+
+/* Layout */
+.app{display:flex;height:100vh}
+.sidebar{width:260px;background:var(--sidebar);border-right:1px solid var(--border);display:flex;flex-direction:column}
+.sidebar-header{padding:12px}
+.new-chat{width:100%;padding:12px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;display:flex;align-items:center;gap:8px;font-size:.875rem}
+.new-chat:hover{background:var(--hover)}
+.chat-list{flex:1;overflow-y:auto;padding:8px}
+.chat-item{padding:10px 12px;margin:4px 0;border-radius:6px;cursor:pointer;font-size:.875rem;display:flex;justify-content:space-between;align-items:center}
+.chat-item:hover{background:var(--hover)}
+.chat-item.active{background:var(--hover)}
+.chat-del{opacity:0;padding:4px 8px;background:none;border:none;color:var(--dim);cursor:pointer}
+.chat-item:hover .chat-del{opacity:1}
+.sidebar-footer{padding:12px;border-top:1px solid var(--border)}
+.sidebar-btn{width:100%;padding:10px;background:transparent;border:none;color:var(--text);cursor:pointer;text-align:left;border-radius:6px;font-size:.875rem;display:flex;align-items:center;gap:8px}
+.sidebar-btn:hover{background:var(--hover)}
+
+/* Main */
+.main{flex:1;display:flex;flex-direction:column}
+.topbar{padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px}
+.model-select{padding:8px 12px;background:var(--input);border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:.875rem}
+.icon-btn{padding:8px 12px;background:transparent;border:1px solid var(--border);border-radius:6px;color:var(--text);cursor:pointer;font-size:.875rem;display:flex;align-items:center;gap:6px}
+.icon-btn:hover{background:var(--hover)}
+.icon-btn.active{background:var(--user);border-color:var(--user);color:#fff}
+
+/* Chat */
+.chat-area{flex:1;overflow-y:auto;padding:20px}
+.msg{max-width:800px;margin:0 auto 16px;padding:16px;display:flex;gap:16px}
+.msg.user{background:var(--user);color:#fff;border-radius:12px}
+.msg.ai{background:transparent}
+.msg-content{flex:1;line-height:1.6;white-space:pre-wrap}
+.msg-actions{display:flex;gap:6px;margin-top:8px;opacity:0}
+.msg:hover .msg-actions{opacity:1}
+.msg-btn{padding:4px 10px;background:var(--sidebar);border:1px solid var(--border);border-radius:4px;color:var(--dim);cursor:pointer;font-size:.8rem}
+.msg-btn:hover{color:var(--text)}
+
+/* Input */
+.input-area{padding:16px;background:var(--bg)}
+.input-wrap{max-width:800px;margin:0 auto;position:relative}
+.input-box{width:100%;padding:14px 50px 14px 14px;background:var(--input);border:1px solid var(--border);border-radius:12px;color:var(--text);font-size:1rem;resize:none;outline:none;max-height:200px}
+.input-box:focus{border-color:var(--user)}
+.send-btn{position:absolute;right:10px;bottom:10px;width:36px;height:36px;background:var(--user);border:none;border-radius:6px;color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.send-btn:disabled{opacity:.5;cursor:not-allowed}
+
+/* Modal */
+.modal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.8);align-items:center;justify-content:center;z-index:3000}
+.modal.show{display:flex}
+.modal-box{background:var(--sidebar);border:1px solid var(--border);border-radius:12px;padding:24px;width:90%;max-width:600px;max-height:80vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.modal-close{background:none;border:none;color:var(--dim);font-size:1.5rem;cursor:pointer}
+.section{margin:20px 0}
+.section h3{font-size:1rem;margin-bottom:12px;color:var(--user)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.theme-card,.lang-card{padding:16px;background:var(--bg);border:1px solid var(--border);border-radius:8px;cursor:pointer;text-align:center;transition:all .2s}
+.theme-card:hover,.lang-card:hover{border-color:var(--user)}
+.theme-card.active,.lang-card.active{border-color:var(--user);background:rgba(16,163,127,.1)}
+
+/* Admin */
+.admin-box{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:16px;margin:12px 0}
+.user-item,.code-item{background:var(--input);border:1px solid var(--border);border-radius:6px;padding:12px;margin:8px 0;display:flex;justify-content:space-between;align-items:center}
+</style>
+</head>
+<body>
+<!-- Auth Screen -->
+<div class="auth" id="auth">
+<div class="auth-box">
+<h1>⚡ EminGPT</h1>
+<p style="text-align:center;color:var(--dim);margin-bottom:16px">Modern AI Chat</p>
+<div class="auth-tabs">
+<div class="auth-tab active" onclick="switchTab('login')">Giriş Yap</div>
+<div class="auth-tab" onclick="switchTab('register')">Kayıt Ol</div>
+</div>
+<div id="loginForm">
+<input type="email" id="loginEmail" placeholder="E-posta">
+<input type="password" id="loginPass" placeholder="Şifre">
+<button class="btn" onclick="doLogin()">Giriş Yap</button>
+
+</div>
+<div id="regForm" class="hide">
+<input type="text" id="regName" placeholder="Ad Soyad">
+<input type="email" id="regEmail" placeholder="E-posta">
+<input type="password" id="regPass" placeholder="Şifre (min 6)">
+<button class="btn" onclick="doRegister()">Kayıt Ol</button>
+</div>
+</div>
+</div>
+
+<!-- Main App -->
+<div class="app hide" id="app">
+<!-- Sidebar -->
+<div class="sidebar">
+<div class="sidebar-header">
+<button class="new-chat" onclick="newChat()">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+Yeni Sohbet
+</button>
+</div>
+<div class="chat-list" id="chatList"></div>
+<div class="sidebar-footer">
+<button class="sidebar-btn" onclick="openSettings()">⚙️ Ayarlar</button>
+<button class="sidebar-btn" onclick="openAdmin()" id="adminBtn" class="hide">👑 Admin</button>
+<button class="sidebar-btn" onclick="doLogout()">🚪 Çıkış</button>
+</div>
+</div>
+
+<!-- Main Area -->
+<div class="main">
+<div class="topbar">
+<select class="model-select" id="modelSelect" onchange="changeModel(this.value)">
+<option value="llama-3.3-70b-versatile">🦙 Llama 3.3 70B</option>
+<option value="mixtral-8x7b-32768">🌊 Mixtral 8x7B</option>
+<option value="llama-3.1-8b-instant">⚡ Llama 3.1 8B</option>
+<option value="gemma2-9b-it">💎 Gemma2 9B</option>
+</select>
+<div style="flex:1"></div>
+<button class="icon-btn" id="micBtn" onclick="toggleMic()">🎤 Mikrofon</button>
+<button class="icon-btn" id="ttsBtn" onclick="toggleTTS()">🔊 TTS</button>
+<button class="icon-btn" id="imgBtn" onclick="toggleImg()">🎨 Resim</button>
+<button class="icon-btn" id="themeBtn" onclick="openThemes()">🌙 Tema</button>
+<button class="icon-btn" onclick="openLangs()">🌍 Dil</button>
+</div>
+<div class="chat-area" id="chatArea">
+<div style="text-align:center;padding:60px 20px;color:var(--dim)">
+<h2 style="color:var(--text);font-size:2rem;margin-bottom:8px">EminGPT'ye Hoş Geldin</h2>
+<p>Mesajını yaz ve gönder</p>
+</div>
+</div>
+<div class="input-area">
+<div class="input-wrap">
+<textarea class="input-box" id="msgInput" placeholder="Mesajını yaz..." rows="1" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+<button class="send-btn" id="sendBtn" onclick="sendMsg()">▲</button>
+</div>
+</div>
+</div>
+</div>
+
+<!-- Settings Modal -->
+<div class="modal" id="settingsModal">
+<div class="modal-box">
+<div class="modal-header">
+<h2>⚙️ Ayarlar</h2>
+<button class="modal-close" onclick="closeModal('settingsModal')">×</button>
+</div>
+<div class="section">
+<h3>🤖 AI Modeli</h3>
+<p style="font-size:.875rem;color:var(--dim)">Üstteki menüden seçebilirsiniz</p>
+</div>
+<div class="section">
+<h3>👤 Profil</h3>
+<p style="font-size:.875rem">Ad: <span id="userName"></span></p>
+<p style="font-size:.875rem">Email: <span id="userEmail"></span></p>
+<p style="font-size:.875rem">Durum: <span id="userStatus"></span></p>
+</div>
+<div class="section" id="premiumSection">
+<h3>👑 Premium Kod</h3>
+<input type="text" id="premCode" placeholder="PREMIUM-XXXX">
+<button class="btn" onclick="activatePremium()">Aktive Et</button>
+</div>
+</div>
+</div>
+
+<!-- Theme Modal -->
+<div class="modal" id="themeModal">
+<div class="modal-box">
+<div class="modal-header">
+<h2>🎨 Temalar</h2>
+<button class="modal-close" onclick="closeModal('themeModal')">×</button>
+</div>
+<div class="grid-2" id="themeGrid"></div>
+</div>
+</div>
+
+<!-- Language Modal -->
+<div class="modal" id="langModal">
+<div class="modal-box">
+<div class="modal-header">
+<h2>🌍 Dil Seçin</h2>
+<button class="modal-close" onclick="closeModal('langModal')">×</button>
+</div>
+<div id="langGrid"></div>
+</div>
+</div>
+
+<!-- Admin Modal -->
+<div class="modal" id="adminModal">
+<div class="modal-box">
+<div class="modal-header">
+<h2>👑 Admin Paneli</h2>
+<button class="modal-close" onclick="closeModal('adminModal')">×</button>
+</div>
+<div class="section">
+<h3>📊 İstatistikler</h3>
+<div class="grid-2">
+<div style="text-align:center;padding:16px;background:var(--bg);border-radius:8px">
+<div style="font-size:2rem;font-weight:bold;color:var(--user)" id="statUsers">0</div>
+<div style="font-size:.8rem;color:var(--dim)">Kullanıcı</div>
+</div>
+<div style="text-align:center;padding:16px;background:var(--bg);border-radius:8px">
+<div style="font-size:2rem;font-weight:bold;color:#ffd700" id="statPremium">0</div>
+<div style="font-size:.8rem;color:var(--dim)">Premium</div>
+</div>
+</div>
+</div>
+<div class="section">
+<h3>➕ Yeni Premium Kod</h3>
+<input type="text" id="newCode" placeholder="KOD">
+<input type="text" id="newCodeDesc" placeholder="Açıklama" style="margin-top:8px">
+<button class="btn" onclick="createCode()">Oluştur</button>
+</div>
+<div class="section">
+<h3>🎟️ Aktif Kodlar</h3>
+<div id="codeList"></div>
+</div>
+<div class="section">
+<h3>👥 Kullanıcılar</h3>
+<div id="userList"></div>
+</div>
+</div>
+</div>
+
+<script>
+// State
+let user = null;
+let sessions = JSON.parse(localStorage.getItem('sessions') || '[]');
+let activeSession = null;
+let messages = [];
+let currentModel = 'llama-3.3-70b-versatile';
+let ttsEnabled = false;
+let imgMode = false;
+let currentLang = localStorage.getItem('lang') || 'tr';
+let currentTheme = localStorage.getItem('theme') || 'dark';
+const GROQ_KEY = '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';
+
+
+// Translations
+const LANG = {
+  tr:{welcome:'EminGPT\'ye Hoş Geldin',type:'Mesajını yaz...',newChat:'Yeni Sohbet',settings:'Ayarlar',logout:'Çıkış',admin:'Admin'},
+  en:{welcome:'Welcome to EminGPT',type:'Type a message...',newChat:'New Chat',settings:'Settings',logout:'Logout',admin:'Admin'},
+  ar:{welcome:'مرحبا بك في EminGPT',type:'اكتب رسالة...',newChat:'محادثة جديدة',settings:'الإعدادات',logout:'خروج',admin:'المشرف'},
+  de:{welcome:'Willkommen bei EminGPT',type:'Nachricht eingeben...',newChat:'Neuer Chat',settings:'Einstellungen',logout:'Abmelden',admin:'Admin'},
+  fr:{welcome:'Bienvenue sur EminGPT',type:'Tapez un message...',newChat:'Nouveau chat',settings:'Paramètres',logout:'Déconnexion',admin:'Admin'},
+  es:{welcome:'Bienvenido a EminGPT',type:'Escribe un mensaje...',newChat:'Nuevo chat',settings:'Configuración',logout:'Cerrar sesión',admin:'Admin'},
+  ru:{welcome:'Добро пожаловать в EminGPT',type:'Введите сообщение...',newChat:'Новый чат',settings:'Настройки',logout:'Выход',admin:'Админ'}
+};
+function t(k){return LANG[currentLang]?.[k]||LANG.tr[k]||k}
+
+// Themes
+const THEMES = {
+  dark:{bg:'#343541',sidebar:'#202123',text:'#ececf1',dim:'#8e8ea0',border:'#565869',input:'#40414f',user:'#10a37f',ai:'#444654',hover:'#2a2b32'},
+  light:{bg:'#ffffff',sidebar:'#f7f7f8',text:'#0d0d0d',dim:'#6e6e80',border:'#d1d5db',input:'#f3f4f6',user:'#10a37f',ai:'#f3f4f6',hover:'#e5e7eb'},
+  ocean:{bg:'#0a1929',sidebar:'#001e3c',text:'#e3f2fd',dim:'#90caf9',border:'#1e4976',input:'#003059',user:'#29b6f6',ai:'#014361',hover:'#01579b'},
+  sunset:{bg:'#1a0800',sidebar:'#0d0400',text:'#fff3e0',dim:'#ffb74d',border:'#bf360c',input:'#3e2723',user:'#ff6f00',ai:'#4e342e',hover:'#dd2c00'},
+  forest:{bg:'#0d1f0d',sidebar:'#05120',text:'#e8f5e9',dim:'#81c784',border:'#2e7d32',input:'#1b5e20',user:'#66bb6a',ai:'#194d19',hover:'#388e3c'},
+  purple:{bg:'#1a0a2e',sidebar:'#0f0520',text:'#f3e5f5',dim:'#ce93d8',border:'#4a148c',input:'#311b92',user:'#ab47bc',ai:'#4a148c',hover:'#6a1b9a'},
+  neon:{bg:'#000',sidebar:'#0a0a0a',text:'#fff',dim:'#999',border:'#333',input:'#111',user:'#0ff',ai:'#1a1a1a',hover:'#222'},
+  rose:{bg:'#1a0010',sidebar:'#0d0008',text:'#fce4ec',dim:'#f48fb1',border:'#880e4f',input:'#4a0027',user:'#ec407a',ai:'#6d1b36',hover:'#ad1457'},
+  coffee:{bg:'#1a1005',sidebar:'#0d0803',text:'#fff8e1',dim:'#ffb74d',border:'#4e342e',input:'#3e2723',user:'#ff6f00',ai:'#5d4037',hover:'#6d4c41'},
+  ice:{bg:'#0a1628',sidebar:'#050d1a',text:'#e0f7fa',dim:'#80deea',border:'#006064',input:'#004d40',user:'#00bcd4',ai:'#00363a',hover:'#00838f'}
+};
+
+// Init
+window.onload = function(){
+  const saved = localStorage.getItem('user');
+  if(saved){user=JSON.parse(saved);showApp();}
+  applyTheme();
+};
+
+// Auth
+function switchTab(tab){
+  document.querySelectorAll('.auth-tab')[0].classList.toggle('active',tab==='login');
+  document.querySelectorAll('.auth-tab')[1].classList.toggle('active',tab==='register');
+  document.getElementById('loginForm').classList.toggle('hide',tab!=='login');
+  document.getElementById('regForm').classList.toggle('hide',tab!=='register');
+}
+
+function doLogin(){
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value;
+  if(!email||!pass){alert('Tüm alanları doldurun!');return;}
+  if(email==='admin@gmail.com'&&pass==='emin3644'){
+    user={name:'Admin',email,isAdmin:true,isPremium:true};
+    localStorage.setItem('user',JSON.stringify(user));
+    showApp();
+    return;
+  }
+  const users = JSON.parse(localStorage.getItem('users')||'[]');
+  const found = users.find(u=>u.email===email&&u.pass===btoa(pass));
+  if(found){
+    user=found;
+    localStorage.setItem('user',JSON.stringify(user));
+    showApp();
+  }else{
+    alert('E-posta veya şifre hatalı!');
+  }
+}
+function doRegister(){
+  const name = document.getElementById('regName').value.trim();
+  const email = document.getElementById('regEmail').value.trim();
+  const pass = document.getElementById('regPass').value;
+  if(!name||!email||!pass){alert('Tüm alanları doldurun!');return;}
+  if(pass.length<6){alert('Şifre en az 6 karakter!');return;}
+  const users = JSON.parse(localStorage.getItem('users')||'[]');
+  if(users.find(u=>u.email===email)){alert('Bu e-posta kayıtlı!');return;}
+  users.push({name,email,pass:btoa(pass),isPremium:false});
+  localStorage.setItem('users',JSON.stringify(users));
+  alert('Kayıt başarılı!');
+  switchTab('login');
+}
+function doLogout(){
+  if(confirm('Çıkış yapmak istediğinize emin misiniz?')){
+    localStorage.removeItem('user');
+    location.reload();
+  }
+}
+function showApp(){
+  document.getElementById('auth').classList.add('hide');
+  document.getElementById('app').classList.remove('hide');
+  if(user.isAdmin)document.getElementById('adminBtn').classList.remove('hide');
+  newChat();
+  renderSessions();
+  updateLang();
+}
+
+// Chat
+function newChat(){
+  saveSession();
+  activeSession={id:Date.now().toString(),title:'Yeni Sohbet',messages:[],date:Date.now()};
+  messages=[];
+  document.getElementById('chatArea').innerHTML=`<div style="text-align:center;padding:60px 20px;color:var(--dim)"><h2 style="color:var(--text);font-size:2rem;margin-bottom:8px">${t('welcome')}</h2><p>Mesajını yaz ve gönder</p></div>`;
+  renderSessions();
+}
+function saveSession(){
+  if(!activeSession||messages.length===0)return;
+  const title = messages.find(m=>m.role==='user')?.content.slice(0,30)+'...'||'Sohbet';
+  activeSession.title=title;
+  activeSession.messages=[...messages];
+  const idx = sessions.findIndex(s=>s.id===activeSession.id);
+  if(idx>=0)sessions[idx]=activeSession;else sessions.unshift(activeSession);
+  if(sessions.length>30)sessions=sessions.slice(0,30);
+  localStorage.setItem('sessions',JSON.stringify(sessions));
+}
+function loadSession(id){
+  saveSession();
+  const s = sessions.find(x=>x.id===id);
+  if(!s)return;
+  activeSession=s;
+  messages=[...s.messages];
+  document.getElementById('chatArea').innerHTML='';
+  messages.forEach(m=>addMsg(m.role,m.content));
+  renderSessions();
+}
+function deleteSession(id,e){
+  e.stopPropagation();
+  sessions=sessions.filter(s=>s.id!==id);
+  localStorage.setItem('sessions',JSON.stringify(sessions));
+  if(activeSession?.id===id)newChat();
+  else renderSessions();
+}
+function renderSessions(){
+  const list = document.getElementById('chatList');
+  if(sessions.length===0){list.innerHTML='<p style="padding:12px;color:var(--dim);font-size:.875rem;text-align:center">Sohbet yok</p>';return;}
+  list.innerHTML=sessions.map(s=>`
+    <div class="chat-item ${s.id===activeSession?.id?'active':''}" onclick="loadSession('${s.id}')">
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.title}</span>
+      <button class="chat-del" onclick="deleteSession('${s.id}',event)">🗑</button>
+    </div>
+  `).join('');
+}
+async function sendMsg(){
+  const input = document.getElementById('msgInput');
+  const msg = input.value.trim();
+  if(!msg)return;
+  input.value='';input.style.height='auto';
+  addMsg('user',msg);
+  messages.push({role:'user',content:msg});
+  if(imgMode){
+    try{
+      const url = await genImage(msg);
+      addImgMsg(url,msg);
+      messages.push({role:'assistant',content:'[Image: '+msg+']'});
+      saveSession();
+    }catch(e){
+      addMsg('ai','⚠️ Resim hatası: '+e.message);
+    }
+    return;
+  }
+  try{
+    const r = await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+GROQ_KEY},
+      body:JSON.stringify({model:currentModel,messages,max_tokens:2000,temperature:0.7})
+    });
+    const d = await r.json();
+    const reply = d.choices[0].message.content;
+    messages.push({role:'assistant',content:reply});
+    addMsg('ai',reply);
+    if(ttsEnabled)speak(reply);
+    saveSession();
+  }catch(e){
+    addMsg('ai','⚠️ Hata: '+e.message);
+  }
+}
+function addMsg(role,content){
+  const area = document.getElementById('chatArea');
+  const welcome = area.querySelector('div[style*="text-align"]');
+  if(welcome)welcome.remove();
+  const div = document.createElement('div');
+  div.className='msg '+role;
+  div.innerHTML=`
+    <div class="msg-content">${content}</div>
+    ${role==='ai'?`<div class="msg-actions">
+      <button class="msg-btn" onclick="copyText(\`${content.replace(/`/g,'\\`')}\`)">📋 Kopyala</button>
+      <button class="msg-btn" onclick="speak(\`${content.replace(/`/g,'\\`')}\`)">🔊 Oku</button>
+      <button class="msg-btn" onclick="this.closest('.msg').remove()">🗑 Sil</button>
+    </div>`:''}
+  `;
+  area.appendChild(div);
+  area.scrollTop=area.scrollHeight;
+}
+function addImgMsg(url,prompt){
+  const area = document.getElementById('chatArea');
+  const div = document.createElement('div');
+  div.className='msg ai';
+  div.innerHTML=`
+    <div>
+      <img src="${url}" style="max-width:100%;border-radius:12px;cursor:pointer" onclick="window.open('${url}')">
+      <p style="font-size:.85rem;color:var(--dim);margin-top:8px">🎨 ${prompt}</p>
+      <div class="msg-actions">
+        <button class="msg-btn" onclick="downloadImg('${url}')">📥 İndir</button>
+      </div>
+    </div>
+  `;
+  area.appendChild(div);
+  area.scrollTop=area.scrollHeight;
+}
+async function genImage(prompt){
+  // Pollinations.ai - no API key needed!
+  const encoded = encodeURIComponent(prompt);
+  return `https://image.pollinations.ai/prompt/${encoded}?width=512&height=512&nologo=true`;
+}
+function copyText(text){navigator.clipboard.writeText(text);alert('Kopyalandı!');}
+function downloadImg(url){const a=document.createElement('a');a.href=url;a.download='image.png';a.click();}
+function speak(text){
+  if(!window.speechSynthesis)return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang='tr-TR';
+  speechSynthesis.speak(u);
+}
+function handleKey(e){if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendMsg();}}
+function autoResize(el){el.style.height='auto';el.style.height=Math.min(el.scrollHeight,200)+'px';}
+function changeModel(m){currentModel=m;}
+function toggleTTS(){ttsEnabled=!ttsEnabled;document.getElementById('ttsBtn').classList.toggle('active',ttsEnabled);}
+function toggleImg(){imgMode=!imgMode;document.getElementById('imgBtn').classList.toggle('active',imgMode);}
+
+// Modals
+function openSettings(){
+  document.getElementById('userName').textContent=user.name;
+  document.getElementById('userEmail').textContent=user.email;
+  document.getElementById('userStatus').textContent=user.isPremium?'👑 Premium':'Free';
+  if(user.isPremium)document.getElementById('premiumSection').classList.add('hide');
+  document.getElementById('settingsModal').classList.add('show');
+}
+function closeModal(id){document.getElementById(id).classList.remove('show');}
+function openThemes(){
+  const grid = document.getElementById('themeGrid');
+  grid.innerHTML=Object.keys(THEMES).map(t=>`
+    <div class="theme-card ${t===currentTheme?'active':''}" onclick="setTheme('${t}')">
+      <div style="font-size:1.5rem;margin-bottom:8px">${{dark:'🌑',light:'☀️',ocean:'🌊',sunset:'🌅',forest:'🌲',purple:'💜',neon:'🎆',rose:'🌹',coffee:'☕',ice:'❄️'}[t]}</div>
+      <div>${t.toUpperCase()}</div>
+    </div>
+  `).join('');
+  document.getElementById('themeModal').classList.add('show');
+}
+function setTheme(name){
+  currentTheme=name;
+  localStorage.setItem('theme',name);
+  applyTheme();
+  closeModal('themeModal');
+}
+function applyTheme(){
+  const t = THEMES[currentTheme]||THEMES.dark;
+  Object.entries(t).forEach(([k,v])=>document.documentElement.style.setProperty('--'+k,v));
+}
+function openLangs(){
+  const grid = document.getElementById('langGrid');
+  const langs = {tr:'🇹🇷 Türkçe',en:'🇬🇧 English',ar:'🇸🇦 العربية',de:'🇩🇪 Deutsch',fr:'🇫🇷 Français',es:'🇪🇸 Español',ru:'🇷🇺 Русский'};
+  grid.innerHTML=Object.entries(langs).map(([k,v])=>`
+    <div class="lang-card ${k===currentLang?'active':''}" onclick="setLang('${k}')" style="padding:12px;margin:8px 0;cursor:pointer">${v}</div>
+  `).join('');
+  document.getElementById('langModal').classList.add('show');
+}
+function setLang(l){
+  currentLang=l;
+  localStorage.setItem('lang',l);
+  updateLang();
+  closeModal('langModal');
+}
+function updateLang(){
+  document.body.style.direction=currentLang==='ar'?'rtl':'ltr';
+}
+
+// Premium
+function activatePremium(){
+  const code = document.getElementById('premCode').value.trim().toUpperCase();
+  const codes = JSON.parse(localStorage.getItem('premiumCodes')||'[]');
+  const c = codes.find(x=>x.code===code&&x.active);
+  if(!c){alert('Geçersiz kod!');return;}
+  user.isPremium=true;
+  localStorage.setItem('user',JSON.stringify(user));
+  const users = JSON.parse(localStorage.getItem('users')||'[]');
+  const idx = users.findIndex(u=>u.email===user.email);
+  if(idx>=0){users[idx].isPremium=true;localStorage.setItem('users',JSON.stringify(users));}
+  alert('Premium aktive edildi!');
+  closeModal('settingsModal');
+}
+
+// Admin
+function openAdmin(){
+  const users = JSON.parse(localStorage.getItem('users')||'[]');
+  const codes = JSON.parse(localStorage.getItem('premiumCodes')||'[]');
+  document.getElementById('statUsers').textContent=users.length;
+  document.getElementById('statPremium').textContent=users.filter(u=>u.isPremium).length;
+  document.getElementById('userList').innerHTML=users.map(u=>`
+    <div class="user-item">
+      <span>${u.name} ${u.isPremium?'👑':''}</span>
+      <span style="font-size:.8rem;color:var(--dim)">${u.email}</span>
+    </div>
+  `).join('')||'<p style="color:var(--dim)">Kullanıcı yok</p>';
+  document.getElementById('codeList').innerHTML=codes.map(c=>`
+    <div class="code-item">
+      <div><strong>${c.code}</strong><br><small style="color:var(--dim)">${c.desc}</small></div>
+      <button class="msg-btn" onclick="deleteCode('${c.code}')">Sil</button>
+    </div>
+  `).join('')||'<p style="color:var(--dim)">Kod yok</p>';
+  document.getElementById('adminModal').classList.add('show');
+}
+function createCode(){
+  const code = document.getElementById('newCode').value.trim().toUpperCase();
+  const desc = document.getElementById('newCodeDesc').value.trim()||'Premium';
+  if(!code){alert('Kod girin!');return;}
+  const codes = JSON.parse(localStorage.getItem('premiumCodes')||'[]');
+  if(codes.find(c=>c.code===code)){alert('Kod zaten var!');return;}
+  codes.push({code,desc,active:true});
+  localStorage.setItem('premiumCodes',JSON.stringify(codes));
+  document.getElementById('newCode').value='';
+  document.getElementById('newCodeDesc').value='';
+  openAdmin();
+}
+function deleteCode(code){
+  let codes = JSON.parse(localStorage.getItem('premiumCodes')||'[]');
+  codes=codes.filter(c=>c.code!==code);
+  localStorage.setItem('premiumCodes',JSON.stringify(codes));
+  openAdmin();
+}
+
+// Microphone
+let isListening = false;
+let recognition = null;
+function toggleMic(){
+  if(!('webkitSpeechRecognition' in window)&&!('SpeechRecognition' in window)){
+    alert('Tarayıcınız ses girişini desteklemiyor!');return;
+  }
+  if(isListening){
+    isListening=false;
+    if(recognition)recognition.stop();
+    document.getElementById('micBtn').classList.remove('active');
+    return;
+  }
+  const SR = window.SpeechRecognition||window.webkitSpeechRecognition;
+  recognition = new SR();
+  recognition.lang='tr-TR';
+  recognition.continuous=false;
+  recognition.interimResults=true;
+  recognition.onstart=()=>{
+    isListening=true;
+    document.getElementById('micBtn').classList.add('active');
+  };
+  recognition.onresult=e=>{
+    let text='';
+    for(let i=0;i<e.results.length;i++)text+=e.results[i][0].transcript;
+    document.getElementById('msgInput').value=text;
+  };
+  recognition.onend=()=>{
+    isListening=false;
+    document.getElementById('micBtn').classList.remove('active');
+  };
+  recognition.onerror=e=>{
+    isListening=false;
+    document.getElementById('micBtn').classList.remove('active');
+    alert('Ses hatası: '+e.error);
+  };
+  recognition.start();
+}
+
+</script>
+</body>
+</html>
